@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>BioBridge - Student Hub</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        :root {
+            --primary-green: #0f9b0f;
+            --dark-green: #052e16;
+            --gradient-green: linear-gradient(135deg, #052e16 0%, #1a4d2e 100%);
+        }
+
+        body { font-family: 'Poppins', sans-serif; background-color: #f3f4f6; color: #052e16; }
+
+        /* --- NAVBAR --- */
+        .navbar {
+            background: #1f2937 !important; /* Dark Slate for Student theme */
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 15px 0;
+        }
+        .navbar-brand img { border-radius: 6px; }
+
+        /* --- CARDS & GRID --- */
+        .report-card {
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            background: white;
+            transition: all 0.3s ease;
+            overflow: hidden;
+            height: 100%;
+            cursor: pointer;
+        }
+        .report-card:hover { transform: translateY(-8px); box-shadow: 0 15px 30px rgba(1, 47, 20, 0.1); }
+        
+        .card-header { background: white; border-bottom: 1px solid #f0f0f0; padding: 20px; }
+        .card-body { padding: 20px; }
+        .card-footer { background: white; border-top: none; padding: 20px; padding-top: 0; }
+
+        /* Status Borders */
+        .card-solved { border-top: 5px solid #10b981; }
+        .card-active { border-top: 5px solid #f59e0b; }
+
+        /* --- FILTER PILLS --- */
+        .filter-scroll {
+            display: flex; gap: 10px; padding-bottom: 5px; justify-content: center; flex-wrap: wrap;
+        }
+        .filter-btn {
+            border-radius: 50px;
+            padding: 10px 25px;
+            font-weight: 500;
+            border: 1px solid #e5e7eb;
+            background: white;
+            color: #4b5563;
+            transition: all 0.3s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .filter-btn:hover { transform: translateY(-2px); background: #f9fafb; }
+        .filter-btn.active {
+            background: var(--dark-green);
+            color: white;
+            border-color: var(--dark-green);
+            box-shadow: 0 4px 10px rgba(5, 46, 22, 0.2);
+        }
+
+        /* --- TABS --- */
+        .nav-pills .nav-link {
+            border-radius: 50px;
+            padding: 10px 30px;
+            font-weight: 600;
+            color: #555;
+            background: white;
+            border: 1px solid #e5e7eb;
+            margin: 0 5px;
+            transition: 0.3s;
+        }
+        .nav-pills .nav-link.active {
+            background: #3b82f6; /* Blue for student focus */
+            color: white;
+            border-color: #3b82f6;
+            box-shadow: 0 4px 10px rgba(59, 130, 246, 0.3);
+        }
+
+        /* --- MODAL & CHAT --- */
+        .modal-content { border-radius: 16px; border: none; overflow: hidden; }
+        .modal-header { padding: 20px 30px; border-bottom: none; }
+        .chat-box {
+            max-height: 400px;
+            overflow-y: auto;
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+        .comment-item {
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+            border: 1px solid #f1f5f9;
+        }
+        .role-badge { font-size: 0.7em; text-transform: uppercase; letter-spacing: 0.5px; vertical-align: middle; margin-left: 5px; }
+
+        /* --- LIKE BUTTON --- */
+        .like-btn { transition: 0.2s; border-radius: 50px; padding: 5px 15px; font-weight: 600; }
+        .like-btn:active { transform: scale(0.9); }
+        .text-danger { color: #ef4444 !important; }
+
+        /* --- PDF TEMPLATE (HIDDEN) --- */
+        #officialReportTemplate { position: fixed; top: -10000px; width: 210mm; min-height: 297mm; background: white; padding: 20mm; font-family: 'Times New Roman', serif; color: #000; line-height: 1.5; }
+        .watermark-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; z-index: 0; pointer-events: none; opacity: 0.1; }
+        .watermark-actual-image { width: 60%; filter: grayscale(100%); }
+        .report-content { position: relative; z-index: 10; }
+        .header-section { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px double #1a4d2e; padding-bottom: 15px; margin-bottom: 30px; }
+        .govt-header h2 { font-weight: bold; color: #1a4d2e; margin: 0; font-size: 22px; text-transform: uppercase; }
+        .section-title { background-color: #f0fdf4; border-left: 4px solid #1a4d2e; padding: 8px 12px; font-weight: bold; font-size: 14px; margin-top: 20px; margin-bottom: 10px; color: #1a4d2e; text-transform: uppercase; }
+        .field-value { font-size: 14px; margin-bottom: 15px; text-align: justify; }
+        .summary-box { background: rgba(248, 249, 250, 0.9); border: 2px solid #1a4d2e; padding: 20px; border-radius: 5px; margin-top: 40px; font-style: italic; font-size: 13px; color: #000; }
+    </style>
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-dark px-4 shadow-sm">
+    <span class="navbar-brand fw-bold d-flex align-items-center">
+        <img src="biobridge_logo.jpg" alt="Logo" style="height: 35px; margin-right: 12px; border-radius: 6px;">
+        BioBridge Learning Hub
+    </span>
+    <div class="text-white d-flex align-items-center">
+        <div class="text-end me-3 d-none d-sm-block">
+            <div class="fw-bold" id="studentName">Student</div>
+            <div class="badge bg-secondary" style="font-size: 0.6rem;">RESEARCHER</div>
+        </div>
+        <button class="btn btn-sm btn-outline-light px-3" onclick="logout()"><i class="fas fa-sign-out-alt"></i></button>
+    </div>
+</nav>
+
+<div class="container py-5">
+    <div class="text-center mb-5">
+        <h2 class="fw-bold text-dark display-6 mb-2">🦁 Biodiversity Watch</h2>
+        <p class="text-muted">Analyze real-world incidents, track resolutions, and contribute to conservation research.</p>
+    </div>
+
+    <div class="filter-scroll mb-5" id="categoryFilters">
+        <button class="filter-btn active" onclick="setCategory('All', this)">🌎 All Issues</button>
+        <button class="filter-btn" onclick="setCategory('Animal', this)">🐾 Animals</button> 
+        <button class="filter-btn" onclick="setCategory('Poaching', this)">🔥 Poaching</button>
+        <button class="filter-btn" onclick="setCategory('Deforestation', this)">🌳 Deforestation</button>
+        <button class="filter-btn" onclick="setCategory('Water', this)">💧 Water</button>
+        <button class="filter-btn" onclick="setCategory('Fire', this)">🚒 Fire</button>
+    </div>
+
+    <ul class="nav nav-pills mb-5 justify-content-center">
+        <li class="nav-item"><button class="nav-link active" id="tab-solved" onclick="switchTab('solved')"><i class="fas fa-check-circle me-2"></i>Solved Cases <span class="badge bg-light text-dark ms-2" id="countSolved">0</span></button></li>
+        <li class="nav-item"><button class="nav-link text-dark bg-white border" id="tab-active" onclick="switchTab('active')"><i class="fas fa-hourglass-half me-2"></i>Active Reports <span class="badge bg-secondary text-white ms-2" id="countActive">0</span></button></li>
+    </ul>
+
+    <div class="row g-4" id="reportGrid"><div class="text-center py-5"><i class="fas fa-spinner fa-spin fa-3x text-muted opacity-25"></i></div></div>
+</div>
+
+<div class="modal fade" id="caseDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header text-white" id="modalHeader">
+                <h5 class="modal-title fw-bold" id="modalTitle"><i class="fas fa-info-circle me-2"></i>Case Details</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="row g-0 h-100">
+                    <div class="col-lg-7 p-4 p-lg-5 border-end">
+                        <div class="d-flex justify-content-between align-items-start mb-4">
+                            <div>
+                                <h3 class="fw-bold text-dark mb-1" id="detailType">Type</h3>
+                                <div class="text-muted"><i class="fas fa-map-marker-alt me-1 text-danger"></i><span id="detailDistrict"></span> &nbsp;|&nbsp; <i class="far fa-calendar me-1"></i><span id="detailDate"></span></div>
+                            </div>
+                            
+                            <div class="d-flex align-items-center gap-2">
+                                <button class="btn btn-outline-danger btn-sm like-btn shadow-sm" id="modalLikeBtn" onclick="toggleLike()">
+                                    <i class="far fa-heart me-1"></i> <span id="modalLikeCount">0</span>
+                                </button>
+                                <button class="btn btn-outline-success btn-sm shadow-sm" id="btnDownloadPDF" onclick="generatePDFFromModal()" style="display:none;">
+                                    <i class="fas fa-file-pdf me-2"></i>Official Record
+                                </button>
+                                <span class="badge bg-warning text-dark fs-6 shadow-sm" id="statusBadge" style="display:none;">⚠ Pending</span>
+                            </div>
+                        </div>
+                        
+                        <div id="activeContent" style="display:none;">
+                            <h6 class="fw-bold text-secondary text-uppercase small mb-2">Initial Report</h6>
+                            <p class="p-4 bg-light border rounded-3 text-dark lead" style="font-size: 1rem;" id="detailDescription">...</p>
+                            <div class="alert alert-info mt-4 d-flex align-items-center border-0 shadow-sm">
+                                <i class="fas fa-user-shield fa-2x me-3"></i>
+                                <div>
+                                    <strong>Investigation in Progress</strong><br>
+                                    This case is currently being handled by the district Protector.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="solvedContent" style="display:none;">
+                            <div class="card bg-success bg-opacity-10 border-success border-opacity-25 mb-4 shadow-sm">
+                                <div class="card-body">
+                                    <h6 class="fw-bold text-success text-uppercase small">1. The Situation</h6>
+                                    <p class="small mb-3 text-dark" id="detailSituation">...</p>
+                                    <h6 class="fw-bold text-success text-uppercase small">2. Rescue Action</h6>
+                                    <p class="small mb-3 text-dark" id="detailAction">...</p>
+                                    <h6 class="fw-bold text-success text-uppercase small">3. Outcome</h6>
+                                    <p class="small mb-0 text-dark" id="detailOutcome">...</p>
+                                </div>
+                            </div>
+                            <div class="alert alert-warning d-flex align-items-center shadow-sm border-0">
+                                <i class="fas fa-balance-scale fa-2x me-3 text-warning"></i>
+                                <div><small class="fw-bold text-uppercase text-secondary">Legal Framework Applied</small><br><span id="detailLaw" class="small text-dark fw-bold">...</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-5 p-4 p-lg-5 bg-white">
+                        <h5 class="fw-bold mb-3 text-dark"><i class="fas fa-comments me-2 text-primary"></i>Discussion</h5>
+                        <div class="chat-box border rounded mb-3" id="commentsList">
+                            <div class="text-center text-muted small mt-5">No comments yet.</div>
+                        </div>
+                        <div class="border-top pt-3">
+                            <textarea class="form-control mb-2 bg-light" id="commentText" rows="2" placeholder="Write a comment..."></textarea>
+                            <div class="d-flex gap-2 mb-2">
+                                <input type="file" id="imageInput" class="form-control form-control-sm" accept="image/*">
+                                <input type="text" id="videoInput" class="form-control form-control-sm" placeholder="YouTube URL">
+                            </div>
+                            <button class="btn btn-primary w-100 mt-2 btn-sm fw-bold shadow-sm" onclick="postComment()">
+                                <i class="fas fa-paper-plane me-2"></i>Post Comment
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="officialReportTemplate">
+    <div class="watermark-overlay"><img src="biobridge_logo.jpg" class="watermark-actual-image"></div>
+    <div class="report-content">
+        <div class="header-section">
+            <img src="biobridge_logo.jpg" style="height: 80px;">
+            <div class="text-center govt-header">
+                <h2>Tamil Nadu Biodiversity Board</h2><h4 id="pdfDistrict"></h4><p>Government of Tamil Nadu</p>
+            </div><div style="width: 90px;"></div>
+        </div>
+        <div class="d-flex justify-content-between mb-4">
+            <div><strong>Ref:</strong> BB-<span id="pdfRef"></span></div><div><strong>Date:</strong> <span id="pdfDate"></span></div>
+        </div>
+        <h1 class="text-center mb-5" style="text-decoration: underline; font-weight: bold;">OFFICIAL ACTION TAKEN REPORT</h1>
+        <div class="section-title">1. Situation Analysis</div><div class="field-value" id="pdfSituation"></div>
+        <div class="section-title">2. Rescue Operation</div><div class="field-value" id="pdfAction"></div>
+        <div class="section-title">3. Legal Compliance</div><div class="field-value" id="pdfLaw"></div>
+        <div class="section-title">4. Current Status</div><div class="field-value" id="pdfOutcome"></div>
+        <div class="section-title">5. Public Advisory</div><div class="field-value" id="pdfInstructions"></div>
+        <div class="summary-box"><strong>Official Summary:</strong><br><span id="summaryText"></span></div>
+        <div style="margin-top: 60px; text-align: center;">
+            <div style="font-weight: bold; text-decoration: underline;" id="pdfOfficer"></div><div>Biodiversity Protector</div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    if (!user.username) window.location.href = 'login.html';
+    document.getElementById('studentName').innerText = user.name || user.username;
+
+    let globalReports = [];
+    let currentTab = 'solved';
+    let currentCategory = 'All'; 
+    let activeReportId = null; 
+    let editingCommentId = null;
+
+    async function loadData() {
+        try {
+            const res = await fetch('http://localhost:5000/api/reports');
+            globalReports = await res.json();
+            renderGrid();
+        } catch (e) { console.error(e); }
+    }
+
+    function setCategory(cat, btn) {
+        currentCategory = cat;
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderGrid();
+    }
+
+    function switchTab(tab) {
+        currentTab = tab;
+        // Updated class toggling for active/inactive tabs
+        const solvedBtn = document.getElementById('tab-solved');
+        const activeBtn = document.getElementById('tab-active');
+        
+        if (tab === 'solved') {
+            solvedBtn.className = 'nav-link active px-4';
+            activeBtn.className = 'nav-link px-4 text-dark bg-white border';
+        } else {
+            solvedBtn.className = 'nav-link px-4 text-dark bg-white border';
+            activeBtn.className = 'nav-link active px-4';
+        }
+        renderGrid();
+    }
+
+    function renderGrid() {
+        const grid = document.getElementById('reportGrid');
+        grid.innerHTML = '';
+        updateDynamicCounts();
+
+        const list = globalReports.filter(r => {
+            const matchStatus = currentTab === 'solved' ? r.status === 'rescued' : r.status !== 'rescued';
+            const matchesCat = currentCategory === 'All' || (r.reportType || "").toLowerCase().includes(currentCategory.toLowerCase());
+            return matchStatus && matchesCat;
+        });
+
+        if(list.length === 0) { 
+            grid.innerHTML = `<div class="text-center p-5 text-muted"><h4>No ${currentTab} cases found.</h4></div>`; 
+            return; 
+        }
+
+        list.forEach(r => {
+            const likes = (r.likedBy || []).length;
+            const commentsCount = (r.comments || []).length;
+            const isLiked = (r.likedBy || []).includes(user.username);
+            
+            let cardClass = currentTab === 'solved' ? 'card-solved' : 'card-active';
+            let badge = currentTab === 'solved' ? '<span class="badge bg-success float-end">Case Closed</span>' : '<span class="badge bg-warning text-dark float-end">Active</span>';
+            let desc = currentTab === 'solved' ? (r.situationDetail || r.description) : r.description;
+            let btnClass = currentTab === 'solved' ? 'btn-outline-success' : 'btn-outline-dark';
+            let btnText = currentTab === 'solved' ? 'View Official Record' : 'View & Discuss';
+
+            grid.innerHTML += `
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 shadow-sm report-card ${cardClass}" onclick="openModal('${r._id}')">
+                    <div class="card-header bg-white pt-3 border-0">${badge}<h5 class="card-title fw-bold mb-0">${r.reportType}</h5><small class="text-muted"><i class="fas fa-map-marker-alt me-1"></i>${r.district}</small></div>
+                    <div class="card-body"><p class="small text-truncate text-muted">${desc || 'Details...'}</p>
+                    <div class="d-flex align-items-center text-muted small mt-2">
+                        <span class="me-3"><i class="fas fa-comments me-1"></i> ${commentsCount}</span>
+                        <span class="${isLiked ? 'text-danger' : ''}"><i class="${isLiked ? 'fas' : 'far'} fa-heart me-1"></i> ${likes}</span>
+                    </div></div>
+                    <div class="card-footer bg-white pb-3"><button class="btn btn-sm w-100 ${btnClass}">${btnText}</button></div>
+                </div>
+            </div>`;
+        });
+    }
+
+    function updateDynamicCounts() {
+        const solvedCount = globalReports.filter(r => r.status === 'rescued' && (currentCategory === 'All' || (r.reportType || "").toLowerCase().includes(currentCategory.toLowerCase()))).length;
+        const activeCount = globalReports.filter(r => r.status !== 'rescued' && (currentCategory === 'All' || (r.reportType || "").toLowerCase().includes(currentCategory.toLowerCase()))).length;
+        document.getElementById('countSolved').innerText = solvedCount;
+        document.getElementById('countActive').innerText = activeCount;
+    }
+
+    function openModal(id) {
+        const r = globalReports.find(x => x._id === id);
+        if(!r) return;
+        activeReportId = id;
+        editingCommentId = null;
+        resetInputForm();
+
+        document.getElementById('detailType').innerText = r.reportType;
+        document.getElementById('detailDistrict').innerText = r.district;
+        document.getElementById('detailDate').innerText = new Date(r.created_at).toLocaleDateString();
+
+        updateLikeButtonUI(r);
+
+        const header = document.getElementById('modalHeader');
+        if (r.status === 'rescued') {
+            header.className = 'modal-header bg-success text-white';
+            document.getElementById('modalTitle').innerHTML = '<i class="fas fa-check-circle me-2"></i>Official Case Record';
+            document.getElementById('activeContent').style.display = 'none';
+            document.getElementById('solvedContent').style.display = 'block';
+            document.getElementById('btnDownloadPDF').style.display = 'block';
+            document.getElementById('statusBadge').style.display = 'none';
+            document.getElementById('detailSituation').innerText = r.situationDetail || r.description;
+            document.getElementById('detailAction').innerText = r.rescueMethod || "N/A";
+            document.getElementById('detailOutcome').innerText = r.currentCondition || "N/A";
+            document.getElementById('detailLaw').innerText = r.lawsFollowed || "N/A";
+        } else {
+            header.className = 'modal-header bg-warning text-dark';
+            document.getElementById('modalTitle').innerHTML = '<i class="fas fa-exclamation-triangle me-2"></i>Active Incident';
+            document.getElementById('activeContent').style.display = 'block';
+            document.getElementById('solvedContent').style.display = 'none';
+            document.getElementById('btnDownloadPDF').style.display = 'none';
+            document.getElementById('statusBadge').style.display = 'inline-block';
+            document.getElementById('statusBadge').innerText = r.status === 'verified' ? '🛡️ Investigating' : '⚠ Pending';
+            document.getElementById('detailDescription').innerText = r.description;
+        }
+        renderComments(r.comments || []);
+        new bootstrap.Modal(document.getElementById('caseDetailModal')).show();
+    }
+
+    async function toggleLike() {
+        if(!activeReportId) return;
+        try {
+            const res = await fetch(`http://localhost:5000/api/reports/${activeReportId}/like`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ username: user.username })
+            });
+            const updatedReport = await res.json();
+            
+            const idx = globalReports.findIndex(r => r._id === activeReportId);
+            if(idx !== -1) globalReports[idx] = updatedReport;
+            
+            updateLikeButtonUI(updatedReport);
+            renderGrid();
+        } catch(e) { console.error(e); }
+    }
+
+    function updateLikeButtonUI(r) {
+        const btn = document.getElementById('modalLikeBtn');
+        const count = document.getElementById('modalLikeCount');
+        const isLiked = (r.likedBy || []).includes(user.username);
+        const icon = btn.querySelector('i');
+
+        count.innerText = (r.likedBy || []).length;
+        if(isLiked) {
+            btn.classList.remove('btn-outline-danger');
+            btn.classList.add('btn-danger');
+            icon.classList.remove('far');
+            icon.classList.add('fas');
+        } else {
+            btn.classList.add('btn-outline-danger');
+            btn.classList.remove('btn-danger');
+            icon.classList.add('far');
+            icon.classList.remove('fas');
+        }
+    }
+
+    function renderComments(comments) {
+        const list = document.getElementById('commentsList');
+        list.innerHTML = '';
+        if(!comments || comments.length === 0) { list.innerHTML = '<div class="text-center text-muted mt-4">No comments yet.</div>'; return; }
+
+        comments.forEach(c => {
+            let mediaHtml = '';
+            if (c.image) mediaHtml += `<img src="${c.image}" class="media-preview mb-2">`;
+            if (c.video) mediaHtml += `<div class="mb-2"><a href="${c.video}" target="_blank" class="btn btn-sm btn-danger text-white">Watch Video</a></div>`;
+
+            let badgeColor = c.role === 'protector' ? 'bg-primary' : (c.role === 'student' ? 'bg-info text-dark' : 'bg-secondary');
+            let actionButtons = c.user === user.name ? `
+                <div class="ms-2"><button class="btn btn-link p-0 text-muted me-2" onclick="startEditComment('${c._id}')"><i class="fas fa-pencil-alt small"></i></button></div>` : '';
+
+            list.innerHTML += `
+            <div class="comment-item">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div><strong>${c.user} <span class="badge ${badgeColor} role-badge">${c.role}</span></strong><span class="text-muted ms-2" style="font-size:10px">${new Date(c.date).toLocaleDateString()}</span></div>
+                    ${actionButtons}
+                </div>
+                <p class="mb-1 small text-dark mt-1">${c.text}</p>
+                ${mediaHtml}
+            </div>`;
+        });
+        list.scrollTop = list.scrollHeight;
+    }
+
+    async function postComment() {
+        if(!activeReportId) return;
+        const text = document.getElementById('commentText').value;
+        const fileInput = document.getElementById('imageInput');
+        const videoUrl = document.getElementById('videoInput').value.trim();
+
+        if(!text && !fileInput.files[0] && !videoUrl) return alert("Write something!");
+
+        if (editingCommentId) {
+            await fetch(`http://localhost:5000/api/reports/${activeReportId}/comment/${editingCommentId}`, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ text }) });
+            resetInputForm(); refreshComments(); return;
+        }
+
+        let imageBase64 = null;
+        if (fileInput.files[0]) {
+            imageBase64 = await new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.readAsDataURL(fileInput.files[0]);
+            });
+        }
+
+        await fetch(`http://localhost:5000/api/reports/${activeReportId}/comment`, {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ user: user.name, role: user.role, text, image: imageBase64, video: videoUrl })
+        });
+        resetInputForm(); refreshComments();
+    }
+
+    function startEditComment(commentId) {
+        const report = globalReports.find(x => x._id === activeReportId);
+        const comment = report.comments.find(c => c._id === commentId);
+        editingCommentId = commentId;
+        document.getElementById('commentText').value = comment.text;
+        document.querySelector('button[onclick="postComment()"]').innerHTML = '<i class="fas fa-save me-2"></i>Update';
+    }
+
+    async function refreshComments() { await loadData(); const r = globalReports.find(x => x._id === activeReportId); renderComments(r.comments); }
+    function resetInputForm() { editingCommentId = null; document.getElementById('commentText').value = ''; document.getElementById('imageInput').value = ''; document.getElementById('videoInput').value = ''; document.querySelector('button[onclick="postComment()"]').innerHTML = '<i class="fas fa-paper-plane me-2"></i>Post Comment'; }
+    
+    function generatePDFFromModal() {
+        const r = globalReports.find(x => x._id === activeReportId);
+        document.getElementById('pdfDistrict').innerText = r.district + " District"; document.getElementById('pdfRef').innerText = r._id.substring(0,8); document.getElementById('pdfDate').innerText = new Date().toLocaleDateString();
+        document.getElementById('pdfSituation').innerText = r.situationDetail; document.getElementById('pdfAction').innerText = r.rescueMethod; document.getElementById('pdfLaw').innerText = r.lawsFollowed; document.getElementById('pdfOutcome').innerText = r.currentCondition; document.getElementById('pdfInstructions').innerText = r.citizenInstructions; document.getElementById('summaryText').innerText = `Incident involving ${r.situationDetail} resolved by ${r.rescueMethod}.`; document.getElementById('pdfOfficer').innerText = r.rescuedBy;
+        const el = document.getElementById('officialReportTemplate'); el.style.position = 'static';
+        setTimeout(() => { html2canvas(el, {scale:2}).then(c => { const img = c.toDataURL('image/png'); const doc = new window.jspdf.jsPDF('p','mm','a4'); const w = doc.internal.pageSize.getWidth(); doc.addImage(img, 'PNG', 0, 0, w, (c.height*w)/c.width); window.open(doc.output('bloburl')); el.style.position = 'fixed'; }); }, 500);
+    }
+
+    function logout() { localStorage.clear(); window.location.href = 'login.html'; }
+    loadData();
+</script>
+</body>
+</html>

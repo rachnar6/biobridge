@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Protector Dashboard - BioBridge</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        :root {
+            --primary-green: #0f9b0f;
+            --dark-green: #052e16;
+            --gradient-green: linear-gradient(135deg, #052e16 0%, #1a4d2e 100%);
+            --accent-gold: #ffc107;
+        }
+
+        body { font-family: 'Poppins', sans-serif; background-color: #f3f4f6; color: #333; }
+
+        /* --- NAVBAR --- */
+        .navbar {
+            background: var(--dark-green) !important;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 15px 0;
+        }
+        .navbar-brand img { border-radius: 6px; }
+
+        /* --- CARDS & CONTAINERS --- */
+        .card {
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            background: white;
+            overflow: hidden;
+        }
+
+        /* --- TABS --- */
+        .nav-pills .nav-link {
+            border-radius: 50px;
+            padding: 10px 25px;
+            font-weight: 600;
+            color: #555;
+            margin-right: 10px;
+            transition: all 0.3s;
+            border: 1px solid transparent;
+        }
+        .nav-pills .nav-link:hover { background: #e9ecef; }
+        .nav-pills .nav-link.active {
+            background: var(--gradient-green);
+            color: white;
+            box-shadow: 0 4px 10px rgba(5, 46, 22, 0.3);
+        }
+
+        /* --- TABLE STYLING --- */
+        .table { margin-bottom: 0; }
+        .table thead th {
+            background-color: #f8fafc;
+            color: #64748b;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            border-bottom: 2px solid #e2e8f0;
+            padding: 15px;
+        }
+        .table tbody td {
+            padding: 15px;
+            vertical-align: middle;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.95rem;
+        }
+        .table-hover tbody tr:hover { background-color: #f8fafc; }
+
+        /* --- BADGES & BUTTONS --- */
+        .badge { padding: 6px 12px; border-radius: 50px; font-weight: 500; letter-spacing: 0.5px; }
+        
+        .btn-success { background: linear-gradient(135deg, #10b981, #059669); border: none; }
+        .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); border: none; }
+        .btn-primary { background: linear-gradient(135deg, #3b82f6, #2563eb); border: none; }
+        
+        .btn-sm { border-radius: 8px; font-weight: 500; }
+        .btn-group .btn { border-radius: 8px; margin: 0 2px; }
+
+        /* --- MODALS --- */
+        .modal-content { border-radius: 16px; border: none; overflow: hidden; }
+        .modal-header { background: #1f2937; color: white; border-bottom: none; padding: 20px; }
+        .modal-body { padding: 30px; background: #fff; }
+        .form-control { border-radius: 10px; padding: 12px; border: 1px solid #e2e8f0; }
+        .form-control:focus { box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1); border-color: #10b981; }
+
+        /* --- PDF TEMPLATE (HIDDEN) --- */
+        #officialReportTemplate {
+            position: fixed; top: -10000px; width: 210mm; min-height: 297mm;
+            background: white; padding: 20mm; font-family: 'Times New Roman', serif; color: #000; line-height: 1.5;
+        }
+        .template-wrapper { position: relative; width: 100%; min-height: 100%; }
+        .watermark-overlay {
+            position: absolute; top: -20mm; left: -20mm; right: -20mm; bottom: -20mm;
+            display: flex; justify-content: center; align-items: center; z-index: 0; pointer-events: none; opacity: 0.15;
+        }
+        .report-content { position: relative; z-index: 10; }
+        .watermark-actual-image { width: 70%; height: auto; max-width: 500px; }
+        .header-section {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 3px double #1a4d2e; padding-bottom: 15px; margin-bottom: 30px; position: relative; z-index: 1000;
+        }
+        .govt-header h2 { font-weight: bold; color: #1a4d2e; margin: 0; font-size: 22px; text-transform: uppercase; }
+        .govt-header h4 { margin: 5px 0; color: #444; font-size: 16px; }
+        .section-title {
+            background-color: #f0fdf4; border-left: 4px solid #1a4d2e; padding: 8px 12px;
+            font-weight: bold; font-size: 14px; margin-top: 20px; margin-bottom: 10px; color: #1a4d2e; text-transform: uppercase; z-index: 5;
+        }
+        .field-value { font-size: 14px; margin-bottom: 15px; text-align: justify; position: relative; z-index: 5; }
+        .summary-box {
+            background: rgba(248, 249, 250, 0.9); border: 2px solid #1a4d2e; padding: 20px;
+            border-radius: 5px; margin-top: 40px; font-style: italic; font-size: 13px; color: #000; position: relative; z-index: 5;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark px-4">
+    <span class="navbar-brand fw-bold d-flex align-items-center">
+        <img src="biobridge_logo.jpg" alt="Logo" style="height: 35px; margin-right: 12px; border-radius: 6px;">
+        <span style="letter-spacing: 0.5px;">Protector Command Center</span>
+    </span>
+    <div class="text-white d-flex align-items-center">
+        <div class="text-end me-3 d-none d-sm-block">
+            <div class="fw-bold" id="protectorName" style="font-size: 0.9rem;">Officer</div>
+            <div class="badge bg-white text-dark" id="districtName" style="font-size: 0.7rem;">...</div>
+        </div>
+        <button class="btn btn-sm btn-outline-light px-3" onclick="logout()"><i class="fas fa-sign-out-alt"></i></button>
+    </div>
+</nav>
+
+<div class="container py-5">
+    
+    <ul class="nav nav-pills mb-4" id="pills-tab">
+        <li class="nav-item"><button class="nav-link active" onclick="filterReports('pending')"><i class="fas fa-exclamation-triangle me-2"></i>Incoming Alerts</button></li>
+        <li class="nav-item"><button class="nav-link" onclick="filterReports('verified')"><i class="fas fa-clipboard-check me-2"></i>Ready for Rescue</button></li>
+        <li class="nav-item"><button class="nav-link" onclick="filterReports('rescued')"><i class="fas fa-check-circle me-2"></i>Closed Cases</button></li>
+    </ul>
+
+    <div class="card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th style="padding-left: 25px;">Type</th>
+                            <th>Location</th>
+                            <th>Submitter (Trust Score)</th> <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+            <div id="noData" class="text-center text-muted p-5" style="display:none;">
+                <i class="fas fa-folder-open fa-3x mb-3 opacity-25"></i><br>
+                No reports found in this category.
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="rescueModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title fw-bold"><i class="fas fa-file-contract me-2"></i>Final Rescue Report / மீட்பு அறிக்கை</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="rescueForm">
+                    <input type="hidden" id="reportId">
+                    <div class="row mb-4 bg-light p-3 rounded mx-0 border">
+                        <div class="col-md-6 border-end"><small class="text-muted text-uppercase fw-bold">Protector</small><br><strong id="formProtector"></strong></div>
+                        <div class="col-md-6"><small class="text-muted text-uppercase fw-bold">District</small><br><strong id="formDistrict"></strong></div>
+                    </div>
+                    
+                    <div class="mb-3"><label class="fw-bold text-secondary small text-uppercase">1. Situation Analysis / கள நிலவரம்</label><textarea class="form-control" id="situationDetail" rows="2" required></textarea></div>
+                    <div class="mb-3"><label class="fw-bold text-secondary small text-uppercase">2. Rescue Operation / மீட்பு நடவடிக்கை</label><textarea class="form-control" id="rescueMethod" rows="2" required></textarea></div>
+                    <div class="mb-3"><label class="fw-bold text-secondary small text-uppercase">3. Legal Compliance / சட்டங்கள்</label><input type="text" class="form-control" id="lawsFollowed" required></div>
+                    <div class="mb-3"><label class="fw-bold text-secondary small text-uppercase">4. Current Status / தற்போதைய நிலை</label><input type="text" class="form-control" id="currentCondition" required></div>
+                    <div class="mb-3"><label class="fw-bold text-secondary small text-uppercase">5. Public Advisory / பொதுமக்களுக்கு</label><input type="text" class="form-control" id="citizenInstructions" required></div>
+                </form>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-primary w-100 py-2 shadow-sm" onclick="generateOfficialReport()">
+                    <i class="fas fa-file-pdf me-2"></i>Generate Official Report
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="pdfPreviewModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content h-100">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title">Review Official Document</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0" style="height: 70vh; background: #333;">
+                <iframe id="pdfFrame" style="width:100%; height:100%; border:none;"></iframe>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-secondary" onclick="backToEdit()">Back to Edit</button>
+                <button type="button" class="btn btn-success fw-bold px-4 shadow-sm" onclick="submitFinalRescue()">
+                    <i class="fas fa-pen-fancy me-2"></i>Sign & Publish
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="officialReportTemplate">
+    <div class="template-wrapper">
+        <div class="watermark-overlay"><img src="biobridge_logo.jpg" class="watermark-actual-image"></div>
+        <div class="report-content">
+            <div class="header-section">
+                <img src="biobridge_logo.jpg" style="height: 80px;">
+                <div class="text-center govt-header">
+                    <h2>Tamil Nadu Biodiversity Board</h2>
+                    <h4 id="pdfDistrict">District Name</h4>
+                    <p>Government of Tamil Nadu • Dept of Environment & Forests</p>
+                </div>
+                <img src="tn_logo.jpg" style="height: 80px;">
+            </div>
+            <div class="d-flex justify-content-between mb-4" style="font-size: 14px;">
+                <div><strong>Ref No:</strong> BB-<span id="pdfRef"></span></div>
+                <div><strong>Date:</strong> <span id="pdfDate"></span></div>
+            </div>
+            <h1 class="text-center mb-5" style="text-decoration: underline; font-size: 20px; font-weight: bold;">OFFICIAL ACTION TAKEN REPORT (ATR)</h1>
+            <div class="section-title">1. Situation Analysis / கள நிலவரம்</div><div class="field-value" id="pdfSituation"></div>
+            <div class="section-title">2. Rescue Operation / மீட்பு நடவடிக்கை</div><div class="field-value" id="pdfAction"></div>
+            <div class="section-title">3. Legal Compliance / பின்பற்றப்பட்ட சட்டங்கள்</div><div class="field-value" id="pdfLaw"></div>
+            <div class="section-title">4. Current Status / தற்போதைய நிலை</div><div class="field-value" id="pdfOutcome"></div>
+            <div class="section-title">5. Public Advisory / பொதுமக்களுக்கான அறிவுறுத்தல்கள்</div><div class="field-value" id="pdfInstructions"></div>
+            <div class="summary-box">
+                <strong>📋 Official Executive Summary & Conclusion:</strong><br><br><span id="summaryText"></span>
+            </div>
+            <div style="margin-top: 60px; display: flex; justify-content: space-between; align-items: flex-end;">
+                <div style="text-align: left; font-size: 12px;">Generated via <strong>BioBridge</strong><br>Secure Digital ID: <span id="pdfUUID"></span></div>
+                <div style="text-align: center;">
+                    <img src="tn_logo.jpg" style="height: 40px; opacity: 0.8; margin-bottom: 5px;">
+                    <div style="font-weight: bold; text-decoration: underline;" id="pdfOfficer">Officer Name</div>
+                    <div>Biodiversity Protector</div>
+                    <div style="font-size: 12px; color: green;">✔ Digitally Verified</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const userStr = localStorage.getItem('user');
+    if (!userStr || JSON.parse(userStr).role !== 'protector') window.location.href = 'index.html';
+    const user = JSON.parse(userStr);
+
+    document.getElementById('protectorName').innerText = user.name || user.username;
+    document.getElementById('districtName').innerText = user.district || "All Districts";
+
+    let allReports = [];
+
+    // --- 1. FETCH & SORT LOGIC ---
+    async function loadReports() {
+        try {
+            const res = await fetch(`http://localhost:5000/api/reports?district=${user.district}`);
+            allReports = await res.json();
+            
+            // 🧠 SORTING LOGIC: High Trust Score First
+            allReports.sort((a, b) => (b.trustScore || 0) - (a.trustScore || 0));
+
+            filterReports('pending'); 
+        } catch (e) { console.error("Load Error:", e); }
+    }
+
+    function filterReports(view) {
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = '';
+
+        document.querySelectorAll('.nav-link').forEach(b => b.classList.remove('active', 'text-white'));
+        event.target.classList.add('active'); 
+
+        let list = [];
+        if (view === 'pending') {
+            list = allReports.filter(r => r.status === 'pending');
+        } else if (view === 'verified') {
+            list = allReports.filter(r => r.status === 'verified');
+        } else if (view === 'rescued') {
+            list = allReports.filter(r => r.status === 'rescued');
+        }
+
+        document.getElementById('noData').style.display = list.length === 0 ? 'block' : 'none';
+
+        list.forEach(r => {
+            let actionButtons = '';
+            // Determine Score Color
+            let score = r.trustScore || 50;
+            let scoreClass = score > 60 ? 'bg-success text-white' : (score < 30 ? 'bg-danger text-white' : 'bg-secondary text-white');
+
+            if (r.status === 'pending') {
+                actionButtons = `
+                    <div class="btn-group shadow-sm">
+                        <button class="btn btn-sm btn-success" title="Mark Real (+10 Trust)" onclick="verifyReport('${r._id}', 'verify')"><i class="fas fa-check"></i> Real</button>
+                        <button class="btn btn-sm btn-danger" title="Mark Fake (-20 Trust)" onclick="verifyReport('${r._id}', 'fake')"><i class="fas fa-times"></i> Fake</button>
+                    </div>`;
+            } else if (r.status === 'verified') {
+                actionButtons = `<button class="btn btn-sm btn-primary fw-bold shadow-sm" onclick="openForm('${r._id}')">🚨 Start Rescue</button>`;
+            } else {
+                actionButtons = `<span class="badge bg-light text-secondary border px-3 py-2"><i class="fas fa-check-double me-1"></i> Closed</span>`;
+            }
+
+            let badge = r.status === 'pending' ? 'bg-warning text-dark' : (r.status === 'verified' ? 'bg-primary' : (r.status === 'fake' ? 'bg-danger' : 'bg-success'));
+
+            tbody.innerHTML += `
+                <tr>
+                    <td style="padding-left: 25px;">
+                        <div class="fw-bold">${r.reportType}</div>
+                        ${r.isEmergency ? ' <span class="badge bg-danger">SOS ALERT</span>' : ''}
+                    </td>
+                    <td><small class="text-muted"><i class="fas fa-map-marker-alt me-1"></i>${r.location}</small></td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <span class="badge ${scoreClass} rounded-pill me-2">⭐ ${score}</span>
+                            <span>${r.submittedBy || 'Anon'}</span>
+                        </div>
+                    </td>
+                    <td><span class="badge ${badge}">${r.status.toUpperCase()}</span></td>
+                    <td>${actionButtons}</td>
+                </tr>`;
+        });
+    }
+
+    // --- 2. VERIFY / FAKE LOGIC ---
+    async function verifyReport(id, action) {
+        if(!confirm(`Are you sure you want to mark this report as ${action.toUpperCase()}? This will update the user's Trust Score.`)) return;
+
+        try {
+            const res = await fetch('http://localhost:5000/api/verify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ reportId: id, action: action })
+            });
+
+            const data = await res.json();
+            if(res.ok) {
+                alert(`✅ Report Updated! User's new Trust Score: ${data.newScore}`);
+                loadReports();
+            } else {
+                alert("❌ Error: " + data.error);
+            }
+        } catch(e) { alert("Server Error"); }
+    }
+
+    // --- 3. RESCUE & PDF LOGIC ---
+    function openForm(id) {
+        document.getElementById('reportId').value = id;
+        document.getElementById('formProtector').innerText = user.name || user.username;
+        document.getElementById('formDistrict').innerText = user.district;
+        new bootstrap.Modal(document.getElementById('rescueModal')).show();
+    }
+
+    function backToEdit() {
+        bootstrap.Modal.getInstance(document.getElementById('pdfPreviewModal')).hide();
+        new bootstrap.Modal(document.getElementById('rescueModal')).show();
+    }
+
+    function generateOfficialReport() {
+        const date = new Date().toLocaleDateString();
+        const situation = document.getElementById('situationDetail').value;
+        const action = document.getElementById('rescueMethod').value;
+        const law = document.getElementById('lawsFollowed').value;
+        const outcome = document.getElementById('currentCondition').value;
+        const instructions = document.getElementById('citizenInstructions').value;
+
+        if(!situation) { alert("Please fill fields"); return; }
+
+        document.getElementById('pdfDistrict').innerText = (user.district || "Tamil Nadu") + " District";
+        document.getElementById('pdfDate').innerText = date;
+        document.getElementById('pdfRef').innerText = Math.floor(Math.random() * 100000);
+        document.getElementById('pdfUUID').innerText = crypto.randomUUID().slice(0, 18);
+        document.getElementById('pdfOfficer').innerText = user.name || user.username;
+        document.getElementById('pdfSituation').innerText = situation;
+        document.getElementById('pdfAction').innerText = action;
+        document.getElementById('pdfLaw').innerText = law;
+        document.getElementById('pdfOutcome').innerText = outcome;
+        document.getElementById('pdfInstructions').innerText = instructions;
+
+        const summary = `On ${date}, the ${user.district} Biodiversity Unit successfully closed Case #${Math.floor(Math.random()*1000)}. The incident involved: "${situation}". Immediate intervention was taken: "${action}". The operation was compliant with ${law}. Status: ${outcome}.`;
+        document.getElementById('summaryText').innerText = summary;
+
+        const element = document.getElementById('officialReportTemplate');
+        element.style.position = 'static'; 
+
+        setTimeout(() => {
+            html2canvas(element, { scale: 2, useCORS: true }).then(canvas => {
+                const imgData = canvas.toDataURL('image/png');
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF('p', 'mm', 'a4');
+                const pdfWidth = doc.internal.pageSize.getWidth();
+                const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+                doc.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+                document.getElementById('pdfFrame').src = doc.output('bloburl');
+                element.style.position = 'fixed'; 
+                bootstrap.Modal.getInstance(document.getElementById('rescueModal')).hide();
+                new bootstrap.Modal(document.getElementById('pdfPreviewModal')).show();
+            });
+        }, 500);
+    }
+
+    async function submitFinalRescue() {
+        const id = document.getElementById('reportId').value;
+        try {
+            const details = {
+                situationDetail: document.getElementById('situationDetail').value,
+                rescueMethod: document.getElementById('rescueMethod').value,
+                lawsFollowed: document.getElementById('lawsFollowed').value,
+                currentCondition: document.getElementById('currentCondition').value,
+                citizenInstructions: document.getElementById('citizenInstructions').value,
+                rescuedBy: user.name || user.username
+            };
+            await fetch(`http://localhost:5000/api/reports/${id}`, { 
+                method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(details) 
+            });
+            const res = await fetch(`http://localhost:5000/api/verify`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ reportId: id, action: 'resolved' })
+            });
+            if(res.ok) { 
+                alert("🎉 Case Closed & Report Published!");
+                location.reload(); 
+            }
+        } catch(e) { alert("Error closing case"); }
+    }
+    
+    function logout() { localStorage.clear(); window.location.href = 'login.html'; }
+    loadReports();
+</script>
+</body>
+</html>

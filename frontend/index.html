@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BioBridge - Future of Conservation</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --primary: #0f9b0f;
+            --dark-green: #052e16;
+            --gradient: linear-gradient(135deg, #052e16 0%, #1a4d2e 100%);
+            --glass: rgba(255, 255, 255, 0.9);
+            --glass-border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        body { font-family: 'Poppins', sans-serif; background-color: #f3f4f6; overflow-x: hidden; }
+
+        /* --- NAVBAR --- */
+        .navbar {
+            background: rgba(255, 255, 255, 0.9) !important;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.05);
+            padding: 15px 0;
+        }
+        .navbar-brand {
+            display: flex;
+            align-items: center;
+            font-weight: 700;
+            color: #333;
+            font-size: 1.5rem;
+        }
+        .navbar-brand img {
+            height: 40px; /* Adjust height based on logo aspect ratio */
+            margin-right: 10px;
+        }
+        .nav-link { color: #333 !important; font-weight: 500; margin-left: 20px; transition: 0.3s; }
+        .nav-link:hover { color: var(--primary) !important; }
+        .btn-nav-login {
+            background: var(--dark-green); color: white; border-radius: 8px; 
+            padding: 8px 25px; font-weight: 600; transition: 0.3s;
+        }
+        .btn-nav-login:hover { background: var(--primary); color: white; transform: translateY(-2px); }
+
+        /* --- HERO SECTION --- */
+        .hero-section {
+            min-height: 90vh;
+            background: var(--dark-green);
+            position: relative;
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+            color: white;
+            padding-top: 80px;
+        }
+        
+        .hero-bg-shape {
+            position: absolute;
+            background: radial-gradient(circle, rgba(15,155,15,0.4) 0%, rgba(0,0,0,0) 70%);
+            border-radius: 50%;
+            filter: blur(60px);
+            z-index: 0;
+        }
+        .shape-1 { width: 600px; height: 600px; top: -100px; right: -100px; }
+        .shape-2 { width: 400px; height: 400px; bottom: -50px; left: -100px; background: radial-gradient(circle, rgba(20,184,166,0.3) 0%, rgba(0,0,0,0) 70%); }
+
+        .hero-content { position: relative; z-index: 2; }
+        .hero-title { font-size: 4rem; font-weight: 700; line-height: 1.1; margin-bottom: 20px; }
+        .hero-title span { color: #4ade80; } 
+        .hero-img { 
+            border-radius: 20px; 
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5); 
+            transform: perspective(1000px) rotateY(-10deg) rotateX(5deg);
+            transition: 0.5s;
+        }
+        .hero-img:hover { transform: perspective(1000px) rotateY(0deg) rotateX(0deg); }
+
+        /* --- DASHBOARD CARDS --- */
+        .action-grid { margin-top: -80px; position: relative; z-index: 5; }
+        .dashboard-card {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            text-align: left;
+            transition: all 0.4s ease;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            border: 1px solid #eee;
+            height: 100%;
+            position: relative;
+            overflow: hidden;
+            text-decoration: none;
+            display: block;
+            color: #333;
+        }
+        .dashboard-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.12);
+            border-color: var(--primary);
+        }
+        .card-icon-bg {
+            width: 60px; height: 60px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+        .icon-orange { background: #fff7ed; color: #ea580c; }
+        .icon-red { background: #fef2f2; color: #dc2626; }
+        .icon-blue { background: #eff6ff; color: #2563eb; }
+        .icon-green { background: #f0fdf4; color: #16a34a; }
+
+        /* --- STATS STRIP --- */
+        .stats-strip {
+            background: white;
+            padding: 40px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .stat-item h3 { font-weight: 800; color: var(--dark-green); font-size: 2.5rem; margin: 0; }
+        .stat-item p { color: #666; font-size: 0.9rem; margin: 0; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* --- ANALYTICS UI --- */
+        .analytics-wrapper { padding: 80px 0; background: #f9fafb; }
+        .chart-box {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            height: 100%;
+        }
+        .section-header { margin-bottom: 40px; }
+        .section-header h2 { font-weight: 700; color: #111; }
+        .section-header .line { width: 60px; height: 4px; background: var(--primary); margin-top: 10px; border-radius: 2px; }
+
+        /* --- FOOTER --- */
+        footer { background: #0f172a; color: #94a3b8; padding: 60px 0 30px; }
+        footer h5 { color: white; margin-bottom: 20px; }
+        footer a { color: #94a3b8; text-decoration: none; display: block; margin-bottom: 10px; transition: 0.3s; }
+        footer a:hover { color: white; padding-left: 5px; }
+
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg fixed-top">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <img src="biobridge_logo.jpg" alt="BioBridge Logo"> 
+                BioBridge
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto align-items-center">
+                    <li class="nav-item"><a class="nav-link" href="#">Home</a></li>
+                    <!-- <li class="nav-item"><a class="nav-link" href="#mission">Mission</a></li> -->
+                    <li class="nav-item"><a class="nav-link" href="#analytics">Data</a></li>
+                    <li class="nav-item ms-3">
+                        <a href="login.html" class="btn-nav-login text-decoration-none">
+                            Access Portal <i class="fas fa-arrow-right ms-2"></i>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <section class="hero-section">
+        <div class="hero-bg-shape shape-1"></div>
+        <div class="hero-bg-shape shape-2"></div>
+        
+        <div class="container hero-content">
+            <div class="row align-items-center">
+                <div class="col-lg-6" data-aos="fade-right">
+                    <div class="badge bg-success bg-opacity-25 text-success border border-success px-3 py-2 rounded-pill mb-3">
+                         Reporting Enabled
+                    </div>
+                    <h1 class="hero-title">Defending Nature with <span>Intelligence.</span></h1>
+                    <p class="lead mb-5 text-white-50">
+                        The world's first decentralized biodiversity protection network. Connect instantly with authorities to stop poaching and habitat loss.
+                    </p>
+                    <div class="d-flex gap-3">
+                        <a href="citizen.html" class="btn btn-light btn-lg px-4 py-3 fw-bold rounded-3 shadow">
+                            Report Incident
+                        </a>
+                        <!-- <a href="student.html" class="btn btn-outline-light btn-lg px-4 py-3 fw-bold rounded-3">
+                            <i class="fas fa-play me-2"></i> Watch Demo
+                        </a> -->
+                    </div>
+                </div>
+                <div class="col-lg-6 d-none d-lg-block text-center" data-aos="fade-left">
+                    <img src="https://images.unsplash.com/photo-1511497584788-876760111969?ixlib=rb-1.2.1&auto=format&fit=crop&w=1000&q=80" alt="Dashboard Preview" class="img-fluid hero-img">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="container action-grid">
+        <div class="row g-4">
+            <div class="col-md-3" data-aos="fade-up" data-aos-delay="100">
+                <a href="citizen.html" class="dashboard-card">
+                    <div class="card-icon-bg icon-orange"><i class="fas fa-camera"></i></div>
+                    <h5>Report Issue</h5>
+                    <p class="small text-muted mb-0">Incident reporting with geolocation.</p>
+                </a>
+            </div>
+            <div class="col-md-3" data-aos="fade-up" data-aos-delay="200">
+                <a href="citizen.html" class="dashboard-card">
+                    <div class="card-icon-bg icon-red"><i class="fas fa-broadcast-tower"></i></div>
+                    <h5>SOS Alert</h5>
+                    <p class="small text-muted mb-0">Instant emergency signal to nearest rangers.</p>
+                </a>
+            </div>
+            <div class="col-md-3" data-aos="fade-up" data-aos-delay="300">
+                <a href="student.html" class="dashboard-card">
+                    <div class="card-icon-bg icon-blue"><i class="fas fa-laptop-code"></i></div>
+                    <h5>Learn Hub</h5>
+                    <p class="small text-muted mb-0">Real-time case studies for students.</p>
+                </a>
+            </div>
+            <div class="col-md-3" data-aos="fade-up" data-aos-delay="400">
+                <a href="#analytics" class="dashboard-card">
+                    <div class="card-icon-bg icon-green"><i class="fas fa-chart-pie"></i></div>
+                    <h5>Live Data</h5>
+                    <p class="small text-muted mb-0">Visualize threat patterns across the state.</p>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <section class="stats-strip mt-5">
+        <div class="container">
+            <div class="row text-center">
+                <div class="col-md-4 stat-item border-end">
+                    <h3 id="totalResolvedDisplay">0+</h3>
+                    <p>Cases Resolved</p>
+                </div>
+                <div class="col-md-4 stat-item border-end">
+                    <h3>24/7</h3>
+                    <p>Continuous Monitoring</p>
+                </div>
+                <div class="col-md-4 stat-item">
+                    <h3 id="speedStat">--</h3>
+                    <p>Fastest Response</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="analytics" class="analytics-wrapper">
+        <div class="container">
+            <div class="section-header" data-aos="fade-up">
+                <h2>Threat Intelligence Dashboard</h2>
+                <div class="line"></div>
+                <p class="text-muted mt-2">Real-time insights aggregated from citizen reports .</p>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-8" data-aos="fade-right">
+                    <div class="chart-box">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h5 class="fw-bold m-0">Activity by District</h5>
+                            <select class="form-select form-select-sm w-auto" onchange="updateCharts(this.value)">
+                                <option value="7">Last 7 Days</option>
+                                <option value="30">Last 30 Days</option>
+                            </select>
+                        </div>
+                        <canvas id="districtChart"></canvas>
+                    </div>
+                </div>
+                <div class="col-lg-4" data-aos="fade-left">
+                    <div class="chart-box">
+                        <h5 class="fw-bold mb-4">Threat Classification</h5>
+                        <div style="height: 250px;"><canvas id="threatChart"></canvas></div>
+                        <div class="mt-4 p-3 bg-light rounded text-center">
+                            <small class="text-muted d-block">Most Frequent Threat</small>
+                            <strong class="text-danger" id="topThreat">Analysis...</strong>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12" data-aos="fade-up">
+                    <div class="chart-box">
+                        <h5 class="fw-bold mb-4">Incident Frequency Trend</h5>
+                        <div style="height: 300px;"><canvas id="timeChart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <div class="row">
+                <div class="col-md-5 mb-4">
+                    <h5 class="fw-bold text-white d-flex align-items-center">
+                        <img src="biobridge_logo.jpg" alt="BioBridge Logo" style="height: 30px; margin-right: 10px;">
+                        BioBridge
+                    </h5>
+                    <p class="small opacity-75">
+                        Empowering communities with decentralized tools to protect biodiversity. 
+                        Join the network today.
+                    </p>
+                </div>
+                <div class="col-md-2 offset-md-1 mb-4">
+                    <h5>Platform</h5>
+                    <a href="#">Reporting</a>
+                    <a href="#">Analytics</a>
+                    <a href="#">API Access</a>
+                </div>
+                <div class="col-md-2 mb-4">
+                    <h5>Resources</h5>
+                    <a href="#">Documentation</a>
+                    <a href="#">Community</a>
+                    <a href="#">Help Center</a>
+                </div>
+                <div class="col-md-2 mb-4">
+                    <h5>Legal</h5>
+                    <a href="#">Privacy</a>
+                    <a href="#">Terms</a>
+                </div>
+            </div>
+            <div class="border-top border-secondary pt-4 mt-4 text-center small opacity-50">
+                &copy; 2026 BioBridge Initiative. Built to empower communities in biodiversity conservation.
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    
+    <script>
+        AOS.init({ once: true, offset: 80, duration: 800 });
+
+        // Navbar Scroll Logic
+        window.addEventListener('scroll', () => {
+            const nav = document.querySelector('.navbar');
+            if (window.scrollY > 50) nav.classList.add('shadow-sm', 'bg-white');
+            else nav.classList.remove('shadow-sm', 'bg-white');
+        });
+
+        // 📊 ANALYTICS LOGIC (Same logic, new styling)
+        async function initCharts() {
+            try {
+                const res = await fetch('http://localhost:5000/api/analytics');
+                const data = await res.json();
+
+                // 1. Update Stats
+                document.getElementById('totalResolvedDisplay').innerText = data.totalResolved + "+";
+                document.getElementById('speedStat').innerText = data.fastestDistrict || "N/A";
+
+                // Find top threat for the widget
+                let topThreatVal = 0; 
+                let topThreatName = "None";
+                data.threatData.forEach((val, idx) => {
+                    if(val > topThreatVal) { topThreatVal = val; topThreatName = data.threatLabels[idx]; }
+                });
+                document.getElementById('topThreat').innerText = topThreatName;
+
+                // 2. District Chart (Bar)
+                new Chart(document.getElementById('districtChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: data.districts,
+                        datasets: [{
+                            label: 'Active',
+                            data: data.activeData,
+                            backgroundColor: '#3b82f6',
+                            borderRadius: 6
+                        }, {
+                            label: 'Resolved',
+                            data: data.resolvedData,
+                            backgroundColor: '#10b981',
+                            borderRadius: 6
+                        }]
+                    },
+                    options: { responsive: true, scales: { y: { beginAtZero: true, grid: { borderDash: [5, 5] } }, x: { grid: { display: false } } } }
+                });
+
+                // 3. Threat Chart (Doughnut)
+                new Chart(document.getElementById('threatChart'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: data.threatLabels,
+                        datasets: [{
+                            data: data.threatData,
+                            backgroundColor: ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: { responsive: true, cutout: '75%', plugins: { legend: { position: 'right', labels: { usePointStyle: true, boxWidth: 8 } } } }
+                });
+
+                // 4. Time Chart (Line - Smooth)
+                new Chart(document.getElementById('timeChart'), {
+                    type: 'line',
+                    data: {
+                        labels: data.timeLabels,
+                        datasets: [{
+                            label: 'Incident Volume',
+                            data: data.timeData,
+                            borderColor: '#8b5cf6',
+                            backgroundColor: 'rgba(139, 92, 246, 0.05)',
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#fff',
+                            pointBorderColor: '#8b5cf6',
+                            pointBorderWidth: 2
+                        }]
+                    },
+                    options: { 
+                        responsive: true, 
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { y: { beginAtZero: true, grid: { borderDash: [5, 5] } }, x: { grid: { display: false } } } 
+                    }
+                });
+
+            } catch (e) { console.error("API Error:", e); }
+        }
+
+        initCharts();
+    </script>
+</body>
+</html>

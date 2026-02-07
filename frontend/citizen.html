@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>BioBridge - Citizen Portal</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        /* --- GENERAL --- */
+        body { background-color: #f8f9fa; font-family: 'Segoe UI', sans-serif; }
+        .report-item { cursor: pointer; transition: all 0.2s; }
+        .report-item:hover { background-color: #f1f3f5; transform: translateX(5px); }
+
+        /* --- TRUST SCORE --- */
+        .trust-card { background: linear-gradient(135deg, #1a4d2e, #2a7a4b); color: white; border: none; }
+
+        /* --- CAMERA CONTAINER --- */
+        #camera-container { 
+            position: relative; width: 100%; height: 300px; 
+            background: #000; border-radius: 12px; overflow: hidden; 
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 15px;
+        }
+        #video { width: 100%; height: 100%; object-fit: cover; }
+        #photo { width: 100%; height: 100%; object-fit: cover; display: none; }
+        
+        #captureBtn {
+            position: absolute; bottom: 20px; width: 65px; height: 65px; 
+            background: white; border-radius: 50%; border: 4px solid #ccc;
+            cursor: pointer; z-index: 10; display: flex; justify-content: center; align-items: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        #fallbackUpload { display: none; text-align: center; color: white; width: 80%; }
+
+        /* --- CHAT & COMMENTS --- */
+        .chat-box { max-height: 350px; overflow-y: auto; background: #f9f9f9; padding: 15px; border-radius: 5px; border: 1px solid #eee; }
+        .comment-item { border-bottom: 1px solid #eee; padding: 10px 0; }
+        .role-badge { font-size: 0.7em; text-transform: uppercase; letter-spacing: 0.5px; }
+        .media-preview { max-width: 100%; max-height: 200px; border-radius: 5px; margin-top: 8px; border: 1px solid #ddd; display: block; }
+
+        /* --- SOS BUTTON --- */
+        .sos-btn {
+            position: fixed; bottom: 30px; right: 30px; width: 70px; height: 70px; 
+            border-radius: 50%; background: #dc3545; color: white; 
+            border: 4px solid rgba(255,255,255,0.5); font-weight: bold; 
+            animation: pulse 2s infinite; z-index: 1000; cursor: pointer;
+        }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+        /* --- HIDDEN PDF TEMPLATE --- */
+        #officialReportTemplate { position: fixed; top: -10000px; width: 210mm; min-height: 297mm; background: white; padding: 20mm; font-family: 'Times New Roman', serif; color: #000; line-height: 1.5; }
+        .watermark-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; z-index: 0; pointer-events: none; opacity: 0.1; }
+        .watermark-actual-image { width: 60%; filter: grayscale(100%); }
+        .report-content { position: relative; z-index: 10; }
+        .header-section { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px double #1a4d2e; padding-bottom: 15px; margin-bottom: 30px; }
+        .govt-header h2 { font-weight: bold; color: #1a4d2e; margin: 0; font-size: 22px; text-transform: uppercase; }
+        .section-title { background-color: #f0fdf4; border-left: 4px solid #1a4d2e; padding: 8px 12px; font-weight: bold; font-size: 14px; margin-top: 20px; margin-bottom: 10px; color: #1a4d2e; text-transform: uppercase; }
+        .field-value { font-size: 14px; margin-bottom: 15px; text-align: justify; }
+        .summary-box { background: rgba(248, 249, 250, 0.9); border: 2px solid #1a4d2e; padding: 20px; border-radius: 5px; margin-top: 40px; font-style: italic; font-size: 13px; color: #000; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark bg-success px-4 shadow">
+    <span class="navbar-brand fw-bold d-flex align-items-center">
+        <img src="biobridge_logo.jpg" alt="Logo" style="height: 30px; margin-right: 10px; border-radius: 4px;">
+        BioBridge
+    </span>
+    <div class="text-white">
+        <div class="text-white d-flex align-items-center">
+    <span id="userName" class="fw-bold me-2">Citizen</span>
+    
+    <span id="userRole" class="badge bg-light text-success me-2 text-uppercase" style="font-size: 0.75rem;">
+        CITIZEN
+    </span>
+
+    <span id="userDistrict" class="badge bg-warning text-dark me-3" style="font-size: 0.75rem;">
+        TN
+    </span>
+
+    <button class="btn btn-sm btn-outline-light" onclick="logout()">
+        <i class="fas fa-sign-out-alt"></i> Logout
+    </button>
+</div>
+    </div>
+</nav>
+
+<div class="container mt-4 pb-5">
+    
+    <div class="card trust-card mb-4 p-4 rounded-4 shadow-sm">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="mb-1 opacity-75">Your Trust Score</h5>
+                <h1 class="display-4 fw-bold mb-0" id="trustScore">50</h1>
+            </div>
+            <div class="text-end">
+                <span class="badge bg-light text-dark mb-2" id="statusBadge">Checking...</span>
+                <br><small class="opacity-75">Verified (+10) | Fake (-20)</small>
+            </div>
+        </div>
+        <div class="progress mt-3" style="height: 6px; background: rgba(255,255,255,0.2);">
+            <div class="progress-bar bg-warning" id="scoreBar" style="width: 50%"></div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-7">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white fw-bold text-success border-0 py-3">
+                    <i class="fas fa-camera me-2"></i>Live Reporting
+                </div>
+                <div class="card-body">
+                    <form id="reportForm">
+                        
+                        <div class="mb-3">
+                            <label class="fw-bold small text-muted mb-2">EVIDENCE (Camera or Upload)</label>
+                            <div id="camera-container">
+                                <video id="video" autoplay playsinline muted></video>
+                                <img id="photo" alt="Captured Evidence">
+                                
+                                <div id="fallbackUpload">
+                                    <p class="mb-2"><i class="fas fa-exclamation-triangle text-warning"></i> Camera Unavailable</p>
+                                    <input type="file" id="fileInput" class="form-control" accept="image/*" onchange="handleFileUpload(this)">
+                                </div>
+
+                                <button type="button" id="captureBtn" onclick="capturePhoto()">
+                                    <i class="fas fa-camera fa-lg text-dark"></i>
+                                </button>
+                            </div>
+                            <button type="button" id="retakeBtn" class="btn btn-sm btn-outline-secondary w-100 mb-2" style="display:none;" onclick="startCamera()">
+                                <i class="fas fa-redo"></i> Retake Photo
+                            </button>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="fw-bold text-secondary small">Issue Type</label>
+                            <select class="form-select" id="reportType">
+                                <option>🐾 Animal in Danger</option>
+                                <option>🔥 Poaching</option>
+                                <option>🌳 Deforestation</option>
+                                <option>💧 Water Pollution</option>
+                                <option>🔥 Forest Fire</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="fw-bold text-secondary small">Location</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="location" placeholder="Detecting..." readonly required>
+                                <button type="button" class="btn btn-primary" onclick="getLocation()">Detect</button>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="fw-bold text-secondary small">Description (Tamil Voice)</label>
+                            <div class="input-group">
+                                <textarea class="form-control" id="description" rows="2" placeholder="Tap mic to speak..."></textarea>
+                                <button type="button" class="btn btn-secondary" onclick="startDictation()">
+                                    <i class="fas fa-microphone"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-success w-100 fw-bold py-3 rounded-3 shadow-sm">
+                            Submit Verified Report
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-5">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white fw-bold text-dark border-0 d-flex justify-content-between align-items-center py-3">
+                    <span>My Reports</span>
+                    <button class="btn btn-sm btn-light border" onclick="loadReports()"><i class="fas fa-sync-alt"></i></button>
+                </div>
+                <div class="card-body p-0" id="reportsList" style="max-height: 600px; overflow-y: auto;">
+                    <div class="text-center text-muted mt-5">Loading history...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<button class="sos-btn" onclick="triggerEmergency()">SOS</button>
+
+<div class="modal fade" id="detailModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header text-white" id="modalHeader">
+                <h5 class="modal-title fw-bold">Case Details</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6 border-end">
+                        <div class="mb-3">
+                            <h5 class="fw-bold text-dark" id="mType">Type</h5>
+                            <small class="text-muted"><i class="fas fa-map-marker-alt me-1"></i><span id="mLoc"></span></small>
+                            <div class="text-muted small mt-1" id="mDate"></div>
+                        </div>
+                        
+                        <div class="mb-3" id="mEvidenceContainer" style="display:none;">
+                            <label class="fw-bold small text-muted">EVIDENCE:</label><br>
+                            <img id="mEvidence" src="" style="width:100%; max-height:200px; object-fit:cover; border-radius:8px;">
+                        </div>
+
+                        <div class="p-3 bg-light rounded border mb-3">
+                            <strong class="text-secondary small">YOUR COMPLAINT:</strong>
+                            <p class="mb-0" id="mDesc">...</p>
+                        </div>
+                        
+                        <div id="solvedSection" style="display:none;">
+                            <div class="alert alert-success">
+                                <h6 class="fw-bold"><i class="fas fa-check-circle me-2"></i>Official Resolution</h6>
+                                <p class="small mb-1"><strong>Action:</strong> <span id="mAction"></span></p>
+                                <p class="small mb-1"><strong>Outcome:</strong> <span id="mOutcome"></span></p>
+                                <hr>
+                                <button class="btn btn-sm btn-outline-success w-100" onclick="generatePDF()">
+                                    <i class="fas fa-file-pdf me-2"></i>Download Government Record
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div id="activeSection" style="display:none;">
+                            <div class="alert alert-warning">
+                                <i class="fas fa-clock me-2"></i>
+                                <strong>Status:</strong> <span id="mStatus">...</span><br>
+                                <small>Report sent to Protector.</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <h6 class="fw-bold text-primary mb-2">Community Discussion</h6>
+                        <div class="chat-box mb-3" id="commentList"></div>
+                        <div class="border-top pt-3">
+                            <textarea class="form-control mb-2" id="commentInput" rows="2" placeholder="Write a reply..."></textarea>
+                            <div class="d-flex gap-2 mb-2">
+                                <input type="file" id="imageInput" class="form-control form-control-sm" accept="image/*">
+                            </div>
+                            <button class="btn btn-primary w-100 btn-sm" onclick="postComment()">
+                                <i class="fas fa-paper-plane me-2"></i>Post Reply
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="officialReportTemplate">
+    <div class="watermark-overlay"><img src="biobridge_logo.jpg" class="watermark-actual-image"></div>
+    <div class="report-content">
+        <div class="header-section">
+            <img src="biobridge_logo.jpg" style="height: 80px;">
+            <div class="text-center govt-header">
+                <h2>Tamil Nadu Biodiversity Board</h2><h4 id="pdfDistrict"></h4><p>Government of Tamil Nadu</p>
+            </div><div style="width: 90px;"></div>
+        </div>
+        <div class="d-flex justify-content-between mb-4">
+            <div><strong>Ref:</strong> BB-<span id="pdfRef"></span></div><div><strong>Date:</strong> <span id="pdfDate"></span></div>
+        </div>
+        <h1 class="text-center mb-5" style="text-decoration: underline; font-weight: bold;">OFFICIAL ACTION TAKEN REPORT</h1>
+        <div class="section-title">1. Situation Analysis</div><div class="field-value" id="pdfSituation"></div>
+        <div class="section-title">2. Rescue Operation</div><div class="field-value" id="pdfAction"></div>
+        <div class="section-title">3. Legal Compliance</div><div class="field-value" id="pdfLaw"></div>
+        <div class="section-title">4. Current Status</div><div class="field-value" id="pdfOutcome"></div>
+        <div class="section-title">5. Public Advisory</div><div class="field-value" id="pdfInstructions"></div>
+        <div class="summary-box"><strong>Official Summary:</strong><br><span id="summaryText"></span></div>
+        <div style="margin-top: 60px; text-align: center;">
+            <div style="font-weight: bold; text-decoration: underline;" id="pdfOfficer"></div><div>Biodiversity Protector</div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // --- 1. AUTH & INIT ---
+    const userStr = localStorage.getItem('user');
+    if (!userStr) window.location.href = 'login.html';
+    const user = JSON.parse(userStr);
+    document.getElementById('userName').innerText = user.name || user.username;
+    let myReports = [];
+    let activeReportId = null;
+
+    // --- 2. TRUST SCORE ---
+    const score = user.trustScore || 50;
+    document.getElementById('trustScore').innerText = score;
+    document.getElementById('scoreBar').style.width = score + "%";
+    const badge = document.getElementById('statusBadge');
+    if(score < 20) { badge.innerText = "BLOCKED"; badge.className = "badge bg-danger"; }
+    else if(score < 40) { badge.innerText = "LIMITED ACCESS"; badge.className = "badge bg-warning text-dark"; }
+    else { badge.innerText = "VERIFIED CITIZEN"; badge.className = "badge bg-success"; }
+
+    // --- 3. ROBUST CAMERA LOGIC ---
+    let capturedImage = null;
+
+    async function startCamera() {
+        const video = document.getElementById('video');
+        const photo = document.getElementById('photo');
+        const captureBtn = document.getElementById('captureBtn');
+        const fallback = document.getElementById('fallbackUpload');
+        const retakeBtn = document.getElementById('retakeBtn');
+
+        // Reset UI
+        photo.style.display = 'none';
+        video.style.display = 'block';
+        captureBtn.style.display = 'flex';
+        fallback.style.display = 'none';
+        retakeBtn.style.display = 'none';
+        capturedImage = null;
+
+        try {
+            // Simple request (works on most devices)
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            video.srcObject = stream;
+        } catch (err) {
+            console.error("Camera Error:", err);
+            // Show Fallback if camera fails
+            video.style.display = 'none';
+            captureBtn.style.display = 'none';
+            fallback.style.display = 'block';
+        }
+    }
+
+    function capturePhoto() {
+        const video = document.getElementById('video');
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth; 
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+        
+        capturedImage = canvas.toDataURL('image/jpeg');
+        document.getElementById('photo').src = capturedImage;
+        
+        video.style.display = 'none';
+        document.getElementById('photo').style.display = 'block';
+        document.getElementById('captureBtn').style.display = 'none';
+        document.getElementById('retakeBtn').style.display = 'block';
+
+        if(video.srcObject) video.srcObject.getTracks().forEach(track => track.stop());
+    }
+
+    function handleFileUpload(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) { capturedImage = e.target.result; }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    window.addEventListener('load', startCamera);
+
+    // --- 4. LOCATION & VOICE ---
+    function getLocation() {
+        const input = document.getElementById('location');
+        input.value = "Detecting...";
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(async (pos) => {
+                try {
+                    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${pos.coords.latitude}&lon=${pos.coords.longitude}`);
+                    const data = await res.json();
+                    input.value = data.display_name;
+                } catch { input.value = `${pos.coords.latitude}, ${pos.coords.longitude}`; }
+            });
+        } else { alert("GPS Not Supported"); }
+    }
+
+    function startDictation() {
+        if (window.hasOwnProperty('webkitSpeechRecognition')) {
+            const recognition = new webkitSpeechRecognition();
+            recognition.lang = "ta-IN";
+            recognition.start();
+            recognition.onresult = (e) => { document.getElementById('description').value += e.results[0][0].transcript; };
+        } else { alert("Voice not supported"); }
+    }
+
+    // --- 5. SUBMIT REPORT ---
+    document.getElementById('reportForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const type = document.getElementById('reportType').value;
+        const loc = document.getElementById('location').value;
+        const desc = document.getElementById('description').value;
+
+        if(!capturedImage) { alert("❌ Evidence Required (Photo or Upload)!"); return; }
+        if(!loc || loc === "Detecting...") { alert("❌ Location Required!"); return; }
+
+        const btn = e.target.querySelector('button[type="submit"]');
+        btn.disabled = true; btn.innerHTML = 'Sending...';
+
+        const district = loc.split(',').find(part => part.trim().includes('District')) || "Thoothukudi";
+
+        try {
+            const res = await fetch('http://localhost:5000/api/report', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    reportType: type.split('/')[0].trim(), location: loc, description: desc,
+                    district: district.replace('District', '').trim(), username: user.username,
+                    image: capturedImage, isEmergency: false
+                })
+            });
+
+            if (res.ok) {
+                alert(`✅ Report Submitted!`);
+                document.getElementById('reportForm').reset();
+                startCamera();
+                loadReports();
+            } else { alert("Error sending report"); }
+        } catch (err) { alert("Server Error"); }
+        btn.disabled = false; btn.innerHTML = 'Submit Verified Report';
+    });
+
+    // --- 6. LOAD REPORTS & MODAL ---
+    async function loadReports() {
+        try {
+            const res = await fetch(`http://localhost:5000/api/reports?user=${user.username}`);
+            myReports = await res.json();
+            const list = document.getElementById('reportsList');
+            list.innerHTML = '';
+            if (myReports.length === 0) { list.innerHTML = '<div class="text-center text-muted mt-5">No reports yet.</div>'; return; }
+            
+            myReports.reverse().forEach(r => {
+                let badge = r.status === 'verified' ? 'bg-primary' : (r.status === 'fake' ? 'bg-danger' : 'bg-warning text-dark');
+                let imgHtml = r.image ? `<img src="${r.image}" style="width:40px; height:40px; object-fit:cover; border-radius:4px; margin-right:10px;">` : '';
+                list.innerHTML += `
+                <div class="report-item p-3 border-bottom d-flex align-items-center" onclick="openReportModal('${r._id}')">
+                    ${imgHtml}
+                    <div style="flex-grow:1;">
+                        <div class="d-flex justify-content-between"><strong>${r.reportType}</strong><span class="badge ${badge}">${r.status}</span></div>
+                        <small class="text-muted text-truncate d-block">${r.location}</small>
+                    </div>
+                </div>`;
+            });
+        } catch (e) { console.error(e); }
+    }
+
+    async function openReportModal(id) {
+        await loadReports();
+        const r = myReports.find(x => x._id === id);
+        if(!r) return;
+        activeReportId = id;
+
+        document.getElementById('mType').innerText = r.reportType;
+        document.getElementById('mLoc').innerText = r.location;
+        document.getElementById('mDate').innerText = new Date(r.created_at).toLocaleString();
+        document.getElementById('mDesc').innerText = r.description;
+        
+        // Show Image
+        const imgContainer = document.getElementById('mEvidenceContainer');
+        const imgEl = document.getElementById('mEvidence');
+        if(r.image) {
+            imgEl.src = r.image;
+            imgContainer.style.display = 'block';
+        } else { imgContainer.style.display = 'none'; }
+
+        const header = document.getElementById('modalHeader');
+        if (r.status === 'rescued') {
+            header.className = 'modal-header bg-success text-white';
+            document.getElementById('solvedSection').style.display = 'block';
+            document.getElementById('activeSection').style.display = 'none';
+            document.getElementById('mAction').innerText = r.rescueMethod;
+            document.getElementById('mOutcome').innerText = r.currentCondition;
+            prepareHiddenTemplate(r);
+        } else {
+            header.className = 'modal-header bg-warning text-dark';
+            document.getElementById('solvedSection').style.display = 'none';
+            document.getElementById('activeSection').style.display = 'block';
+            document.getElementById('mStatus').innerText = r.status.toUpperCase();
+        }
+
+        renderComments(r.comments || []);
+        new bootstrap.Modal(document.getElementById('detailModal')).show();
+    }
+
+    // --- 7. CHAT & COMMENTS ---
+    function renderComments(comments) {
+        const list = document.getElementById('commentList');
+        list.innerHTML = '';
+        if(!comments || comments.length === 0) { list.innerHTML = '<div class="text-center text-muted small mt-4">No comments yet.</div>'; return; }
+        comments.forEach(c => {
+            let roleColor = c.role === 'protector' ? 'text-primary' : 'text-success';
+            let mediaContent = c.image ? `<img src="${c.image}" class="media-preview mb-2">` : '';
+            list.innerHTML += `
+            <div class="comment-item">
+                <div class="d-flex justify-content-between">
+                    <strong class="${roleColor}" style="font-size:0.85em">${c.user} <span class="role-badge border px-1 rounded text-muted">${c.role}</span></strong>
+                    <small class="text-muted" style="font-size:0.7em">${new Date(c.date).toLocaleDateString()}</small>
+                </div>
+                <p class="mb-0 small text-dark">${c.text}</p>
+                ${mediaContent}
+            </div>`;
+        });
+        list.scrollTop = list.scrollHeight;
+    }
+
+    async function postComment() {
+        const txt = document.getElementById('commentInput').value;
+        const fileInput = document.getElementById('imageInput');
+        if(!txt && !fileInput.files[0]) return alert("Write something!");
+        let imageBase64 = null;
+        if (fileInput.files[0]) {
+            imageBase64 = await new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.readAsDataURL(fileInput.files[0]);
+            });
+        }
+        await fetch(`http://localhost:5000/api/reports/${activeReportId}/comment`, {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ user: user.name, role: 'citizen', text: txt, image: imageBase64 })
+        });
+        document.getElementById('commentInput').value = '';
+        document.getElementById('imageInput').value = '';
+        openReportModal(activeReportId); // Refresh modal
+    }
+
+    // --- 8. PDF GENERATION ---
+    function prepareHiddenTemplate(r) {
+        document.getElementById('pdfDistrict').innerText = r.district + " District";
+        document.getElementById('pdfRef').innerText = r._id.substring(0,8);
+        document.getElementById('pdfDate').innerText = new Date().toLocaleDateString();
+        document.getElementById('pdfSituation').innerText = r.situationDetail;
+        document.getElementById('pdfAction').innerText = r.rescueMethod;
+        document.getElementById('pdfLaw').innerText = r.lawsFollowed;
+        document.getElementById('pdfOutcome').innerText = r.currentCondition;
+        document.getElementById('pdfInstructions').innerText = r.citizenInstructions;
+        document.getElementById('summaryText').innerText = `Incident involving ${r.situationDetail} resolved.`;
+        document.getElementById('pdfOfficer').innerText = r.rescuedBy;
+    }
+
+    function generatePDF() {
+        const el = document.getElementById('officialReportTemplate');
+        el.style.position = 'static';
+        html2canvas(el, {scale:2}).then(c => {
+            const img = c.toDataURL('image/png');
+            const doc = new window.jspdf.jsPDF('p','mm','a4');
+            const w = doc.internal.pageSize.getWidth();
+            doc.addImage(img, 'PNG', 0, 0, w, (c.height*w)/c.width);
+            window.open(doc.output('bloburl'));
+            el.style.position = 'fixed';
+        });
+    }
+
+    // --- 9. SOS ---
+    function triggerEmergency() {
+        if(confirm("🚨 ARE YOU SURE? SOS Alert will be sent.")) {
+            const msg = `SOS! Wildlife Danger! Loc: ${document.getElementById('location').value}`;
+            window.location.href = `sms:100?body=${encodeURIComponent(msg)}`;
+        }
+    }
+    
+    function logout() { localStorage.clear(); window.location.href = 'login.html'; }
+    
+    // Init
+    loadReports();
+</script>
+</body>
+</html>

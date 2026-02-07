@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>BioBridge - HQ Admin</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --sidebar-width: 260px;
+            --primary-dark: #052e16;
+            --primary-green: #1a4d2e;
+            --accent-gold: #fbbf24;
+        }
+
+        body { font-family: 'Poppins', sans-serif; background-color: #f3f4f6; overflow-x: hidden; }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            height: 100vh;
+            background: var(--primary-dark);
+            color: white;
+            position: fixed;
+            top: 0; left: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+        }
+        .brand-section {
+            display: flex; align-items: center; gap: 10px;
+            padding-bottom: 30px; border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 20px;
+        }
+        .brand-logo { height: 40px; border-radius: 8px; }
+        
+        .nav-item {
+            padding: 12px 15px;
+            border-radius: 10px;
+            color: #d1d5db;
+            text-decoration: none;
+            display: flex; align-items: center; gap: 12px;
+            margin-bottom: 5px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .nav-item:hover, .nav-item.active { background: rgba(255,255,255,0.1); color: white; transform: translateX(5px); }
+        .nav-item i { width: 20px; text-align: center; }
+
+        /* --- MAIN CONTENT --- */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            padding: 30px;
+        }
+
+        /* --- STAT CARDS --- */
+        .stat-card {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            display: flex; align-items: center; justify-content: space-between;
+            transition: transform 0.3s;
+        }
+        .stat-card:hover { transform: translateY(-5px); }
+        .icon-box {
+            width: 60px; height: 60px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem;
+        }
+        .icon-blue { background: #eff6ff; color: #3b82f6; }
+        .icon-green { background: #f0fdf4; color: #10b981; }
+        .icon-orange { background: #fff7ed; color: #f59e0b; }
+        .icon-red { background: #fef2f2; color: #ef4444; }
+
+        /* --- TABLES & CHARTS --- */
+        .content-card {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+        }
+        .table-custom th { background: #f8fafc; font-weight: 600; text-transform: uppercase; font-size: 0.8rem; color: #64748b; }
+        .table-custom td { vertical-align: middle; }
+        
+        .status-badge { padding: 5px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+        .status-active { background: #dcfce7; color: #166534; }
+        .status-offline { background: #fee2e2; color: #991b1b; }
+
+        /* --- HEADER --- */
+        .top-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .user-profile { display: flex; align-items: center; gap: 15px; }
+        .avatar-circle { width: 40px; height: 40px; background: #e5e7eb; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #374151; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="brand-section">
+            <img src="biobridge_logo.jpg" alt="Logo" class="brand-logo">
+            <div>
+                <h5 class="m-0 fw-bold">BioBridge</h5>
+                <small class="opacity-50">HQ Admin</small>
+            </div>
+        </div>
+
+        <a class="nav-item active"><i class="fas fa-th-large"></i> Dashboard</a>
+        <a class="nav-item"><i class="fas fa-users"></i> User Mgmt</a>
+        <a class="nav-item"><i class="fas fa-map-marked-alt"></i> Live Map</a>
+        <a class="nav-item"><i class="fas fa-file-contract"></i> Govt Reports</a>
+        <a class="nav-item"><i class="fas fa-server"></i> System Health</a>
+        
+        <div style="margin-top: auto;">
+            <a class="nav-item text-danger" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        
+        <div class="top-header">
+            <div>
+                <h3 class="fw-bold m-0 text-dark">Ministry Overview</h3>
+                <p class="text-muted m-0">Real-time surveillance & system performance.</p>
+            </div>
+            <div class="user-profile">
+                <div class="text-end d-none d-md-block">
+                    <div class="fw-bold">Administrator</div>
+                    <div class="small text-muted">Ministry of Env. & Forests</div>
+                </div>
+                <div class="avatar-circle">AD</div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div>
+                        <h6 class="text-muted text-uppercase small fw-bold">Total Incidents</h6>
+                        <h2 class="fw-bold m-0">1,240</h2>
+                    </div>
+                    <div class="icon-box icon-blue"><i class="fas fa-clipboard-list"></i></div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div>
+                        <h6 class="text-muted text-uppercase small fw-bold">Resolved Cases</h6>
+                        <h2 class="fw-bold m-0 text-success">892</h2>
+                    </div>
+                    <div class="icon-box icon-green"><i class="fas fa-check-circle"></i></div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div>
+                        <h6 class="text-muted text-uppercase small fw-bold">Active SOS</h6>
+                        <h2 class="fw-bold m-0 text-danger">5</h2>
+                    </div>
+                    <div class="icon-box icon-red"><i class="fas fa-broadcast-tower"></i></div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div>
+                        <h6 class="text-muted text-uppercase small fw-bold">Avg Response</h6>
+                        <h2 class="fw-bold m-0">14m</h2>
+                    </div>
+                    <div class="icon-box icon-orange"><i class="fas fa-stopwatch"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <div class="col-md-8">
+                <div class="content-card h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="fw-bold m-0">Monthly Report Trends</h5>
+                        <select class="form-select form-select-sm w-auto border-0 bg-light">
+                            <option>This Year</option>
+                            <option>Last Year</option>
+                        </select>
+                    </div>
+                    <canvas id="trendChart" style="max-height: 300px;"></canvas>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="content-card h-100">
+                    <h5 class="fw-bold mb-4">System Health</h5>
+                    
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between mb-1">
+                            <small class="fw-bold">SMS Gateway (Twilio)</small>
+                            <small class="text-success fw-bold">Operational</small>
+                        </div>
+                        <div class="progress" style="height: 6px;"><div class="progress-bar bg-success" style="width: 100%"></div></div>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between mb-1">
+                            <small class="fw-bold">Database Storage</small>
+                            <small class="text-warning fw-bold">78% Used</small>
+                        </div>
+                        <div class="progress" style="height: 6px;"><div class="progress-bar bg-warning" style="width: 78%"></div></div>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between mb-1">
+                            <small class="fw-bold">AI Processing Unit</small>
+                            <small class="text-primary fw-bold">Idle</small>
+                        </div>
+                        <div class="progress" style="height: 6px;"><div class="progress-bar bg-primary" style="width: 20%"></div></div>
+                    </div>
+
+                    <div class="p-3 bg-light rounded mt-4">
+                        <small class="text-muted d-block text-uppercase fw-bold mb-2">Recent System Log</small>
+                        <ul class="list-unstyled small m-0 text-secondary">
+                            <li class="mb-1">10:42 AM - Backup Complete</li>
+                            <li class="mb-1">10:15 AM - New Protector Added (Chennai)</li>
+                            <li class="text-danger">09:30 AM - Failed Login Attempt (IP: 192...)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <h5 class="fw-bold mb-4">Protector Performance & Status</h5>
+            <div class="table-responsive">
+                <table class="table table-custom table-hover">
+                    <thead>
+                        <tr>
+                            <th>Officer Name</th>
+                            <th>District</th>
+                            <th>Cases Solved</th>
+                            <th>Avg. Trust Score</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><div class="fw-bold">Rachna</div></td>
+                            <td>Thoothukudi</td>
+                            <td>142</td>
+                            <td><span class="text-success fw-bold">98/100</span></td>
+                            <td><span class="status-badge status-active">Online</span></td>
+                            <td><button class="btn btn-sm btn-light border"><i class="fas fa-ellipsis-h"></i></button></td>
+                        </tr>
+                        <tr>
+                            <td><div class="fw-bold">Vikram Singh</div></td>
+                            <td>Coimbatore</td>
+                            <td>89</td>
+                            <td><span class="text-success fw-bold">94/100</span></td>
+                            <td><span class="status-badge status-active">Online</span></td>
+                            <td><button class="btn btn-sm btn-light border"><i class="fas fa-ellipsis-h"></i></button></td>
+                        </tr>
+                        <tr>
+                            <td><div class="fw-bold">Anjali P.</div></td>
+                            <td>Nilgiris</td>
+                            <td>210</td>
+                            <td><span class="text-warning fw-bold">88/100</span></td>
+                            <td><span class="status-badge status-offline">Offline</span></td>
+                            <td><button class="btn btn-sm btn-light border"><i class="fas fa-ellipsis-h"></i></button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // 1. SIMPLE LOGOUT
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+
+        // 2. INITIALIZE CHART.JS (Visuals)
+        const ctx = document.getElementById('trendChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                datasets: [{
+                    label: 'Reports Filed',
+                    data: [65, 59, 80, 81, 56, 120],
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }, {
+                    label: 'Rescues Completed',
+                    data: [40, 45, 70, 75, 50, 110],
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'transparent',
+                    tension: 0.4,
+                    borderDash: [5, 5]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'top' } },
+                scales: { y: { beginAtZero: true, grid: { borderDash: [5, 5] } }, x: { grid: { display: false } } }
+            }
+        });
+    </script>
+</body>
+</html>
