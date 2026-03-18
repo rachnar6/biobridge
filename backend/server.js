@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 
 const app = express();
-app.use(cors());
+app.use(cors({ origin: '*' }));
 
 // 🔧 INCREASE LIMIT FOR IMAGE UPLOADS
 app.use(express.json({ limit: '50mb' })); 
@@ -38,12 +38,12 @@ const ReportSchema = new mongoose.Schema({
     location: String,
     description: String,
     district: String,
-    image: String,
+    
     status: { type: String, default: 'pending' },
     submittedBy: String, 
     created_at: { type: Date, default: Date.now },
     isEmergency: { type: Boolean, default: false }, // 🚨 New Field
-    
+    image: String,
     // Rescue Fields
     situationDetail: String,
     rescueMethod: String,
@@ -396,5 +396,5 @@ app.get('/api/seed', async (req, res) => {
 });
 
 
-
-app.listen(5000, () => console.log("🚀 BioBridge Final Server Running on 5000"));
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`🚀 BioBridge Final Server Running on ${PORT}`));

@@ -301,29 +301,37 @@
 
         list.forEach(r => {
             let actionButtons = '';
-            // Determine Score Color
             let score = r.trustScore || 50;
             let scoreClass = score > 60 ? 'bg-success text-white' : (score < 30 ? 'bg-danger text-white' : 'bg-secondary text-white');
 
+            // --- NEW: Image Thumbnail Logic ---
+            let imgThumbnail = r.image 
+                ? `<img src="${r.image}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px; margin-right: 10px; border: 1px solid #ddd; cursor: pointer;" onclick="viewImage('${r.image}')">` 
+                : `<div style="width: 50px; height: 50px; background: #eee; border-radius: 4px; margin-right: 10px; display: flex; align-items: center; justify-content: center;"><i class="fas fa-image text-muted"></i></div>`;
+            
             if (r.status === 'pending') {
                 actionButtons = `
                     <div class="btn-group shadow-sm">
-                        <button class="btn btn-sm btn-success" title="Mark Real (+10 Trust)" onclick="verifyReport('${r._id}', 'verify')"><i class="fas fa-check"></i> Real</button>
-                        <button class="btn btn-sm btn-danger" title="Mark Fake (-20 Trust)" onclick="verifyReport('${r._id}', 'fake')"><i class="fas fa-times"></i> Fake</button>
+                        <button class="btn btn-sm btn-success" onclick="verifyReport('${r._id}', 'verify')"><i class="fas fa-check"></i> Real</button>
+                        <button class="btn btn-sm btn-danger" onclick="verifyReport('${r._id}', 'fake')"><i class="fas fa-times"></i> Fake</button>
                     </div>`;
             } else if (r.status === 'verified') {
                 actionButtons = `<button class="btn btn-sm btn-primary fw-bold shadow-sm" onclick="openForm('${r._id}')">🚨 Start Rescue</button>`;
             } else {
-                actionButtons = `<span class="badge bg-light text-secondary border px-3 py-2"><i class="fas fa-check-double me-1"></i> Closed</span>`;
+                actionButtons = `<span class="badge bg-light text-secondary border px-3 py-2">Closed</span>`;
             }
 
             let badge = r.status === 'pending' ? 'bg-warning text-dark' : (r.status === 'verified' ? 'bg-primary' : (r.status === 'fake' ? 'bg-danger' : 'bg-success'));
 
             tbody.innerHTML += `
                 <tr>
-                    <td style="padding-left: 25px;">
-                        <div class="fw-bold">${r.reportType}</div>
-                        ${r.isEmergency ? ' <span class="badge bg-danger">SOS ALERT</span>' : ''}
+                    <td style="padding-left: 15px;">
+                        <div class="d-flex align-items-center">
+                            ${imgThumbnail} <div>
+                                <div class="fw-bold">${r.reportType}</div>
+                                ${r.isEmergency ? ' <span class="badge bg-danger" style="font-size: 0.6em">SOS</span>' : ''}
+                            </div>
+                        </div>
                     </td>
                     <td><small class="text-muted"><i class="fas fa-map-marker-alt me-1"></i>${r.location}</small></td>
                     <td>
@@ -444,5 +452,24 @@
     function logout() { localStorage.clear(); window.location.href = 'login.html'; }
     loadReports();
 </script>
+<div class="modal fade" id="imageModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-transparent border-0">
+            <div class="modal-body text-center">
+                <img id="fullImage" src="" style="max-width: 100%; max-height: 80vh; border-radius: 8px; box-shadow: 0 0 20px rgba(0,0,0,0.5);">
+                <button type="button" class="btn btn-light mt-3 px-4 rounded-pill fw-bold" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Add this helper function to your script
+    function viewImage(src) {
+        document.getElementById('fullImage').src = src;
+        new bootstrap.Modal(document.getElementById('imageModal')).show();
+    }
+</script>
+
 </body>
 </html>
