@@ -271,7 +271,7 @@
     // --- 1. FETCH & SORT LOGIC ---
     async function loadReports() {
         try {
-            const res = await fetch(`http://localhost:5000/api/reports?district=${user.district}`);
+            const res = await fetch(`https://biobridge-backend.onrender.com/api/reports?district=${user.district}`);
             allReports = await res.json();
             
             // 🧠 SORTING LOGIC: High Trust Score First
@@ -351,7 +351,7 @@
         if(!confirm(`Are you sure you want to mark this report as ${action.toUpperCase()}? This will update the user's Trust Score.`)) return;
 
         try {
-            const res = await fetch('http://localhost:5000/api/verify', {
+            const res = await fetch('https://biobridge-backend.onrender.com/api/verify', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ reportId: id, action: action })
@@ -434,10 +434,10 @@
                 citizenInstructions: document.getElementById('citizenInstructions').value,
                 rescuedBy: user.name || user.username
             };
-            await fetch(`http://localhost:5000/api/reports/${id}`, { 
+            await fetch(`https://biobridge-backend.onrender.com/api/reports/${id}`, { 
                 method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(details) 
             });
-            const res = await fetch(`http://localhost:5000/api/verify`, {
+            const res = await fetch(`https://biobridge-backend.onrender.com/api/verify`, {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({ reportId: id, action: 'resolved' })

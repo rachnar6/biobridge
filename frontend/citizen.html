@@ -399,7 +399,7 @@
         const district = loc.split(',').find(part => part.trim().includes('District')) || "Thoothukudi";
 
         try {
-            const res = await fetch('http://localhost:5000/api/report', {
+            const res = await fetch('https://biobridge-backend.onrender.com/api/report', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -422,7 +422,7 @@
     // --- 6. LOAD REPORTS & MODAL ---
     async function loadReports() {
         try {
-            const res = await fetch(`http://localhost:5000/api/reports?user=${user.username}`);
+            const res = await fetch(`https://biobridge-backend.onrender.com/api/reports?user=${user.username}`);
             myReports = await res.json();
             const list = document.getElementById('reportsList');
             list.innerHTML = '';
@@ -514,7 +514,7 @@
                 reader.readAsDataURL(fileInput.files[0]);
             });
         }
-        await fetch(`http://localhost:5000/api/reports/${activeReportId}/comment`, {
+        await fetch(`https://biobridge-backend.onrender.com/api/reports/${activeReportId}/comment`, {
             method: 'POST', headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({ user: user.name, role: 'citizen', text: txt, image: imageBase64 })
         });

@@ -284,7 +284,7 @@
 
     async function loadData() {
         try {
-            const res = await fetch('http://localhost:5000/api/reports');
+            const res = await fetch('https://biobridge-backend.onrender.com/api/reports');
             globalReports = await res.json();
             renderGrid();
         } catch (e) { console.error(e); }
@@ -404,7 +404,7 @@
     async function toggleLike() {
         if(!activeReportId) return;
         try {
-            const res = await fetch(`http://localhost:5000/api/reports/${activeReportId}/like`, {
+            const res = await fetch(`https://biobridge-backend.onrender.com/api/reports/${activeReportId}/like`, {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({ username: user.username })
@@ -475,7 +475,7 @@
         if(!text && !fileInput.files[0] && !videoUrl) return alert("Write something!");
 
         if (editingCommentId) {
-            await fetch(`http://localhost:5000/api/reports/${activeReportId}/comment/${editingCommentId}`, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ text }) });
+            await fetch(`https://biobridge-backend.onrender.com/api/reports/${activeReportId}/comment/${editingCommentId}`, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ text }) });
             resetInputForm(); refreshComments(); return;
         }
 
@@ -488,7 +488,7 @@
             });
         }
 
-        await fetch(`http://localhost:5000/api/reports/${activeReportId}/comment`, {
+        await fetch(`https://biobridge-backend.onrender.com/api/reports/${activeReportId}/comment`, {
             method: 'POST', headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({ user: user.name, role: user.role, text, image: imageBase64, video: videoUrl })
         });

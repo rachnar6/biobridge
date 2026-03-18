@@ -347,7 +347,7 @@
         // 📊 ANALYTICS LOGIC (Same logic, new styling)
         async function initCharts() {
             try {
-                const res = await fetch('http://localhost:5000/api/analytics');
+                const res = await fetch('https://biobridge-backend.onrender.com/api/analytics');
                 const data = await res.json();
 
                 // 1. Update Stats
